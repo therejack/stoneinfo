@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '17 20 * * *'   # 매일 새벽 5시 17분 (한국 시간)
   workflow_dispatch:
+    inputs:
+      source:
+        description: 데이터를 가져올 사이트
+        type: choice
+        options: [auto, backup]
+        default: auto
   push:
     branches: [main]
 permissions:
@@ -26,8 +32,10 @@ jobs:
         if: github.event_name != 'push'
         with:
           node-version: 22
-      - name: 공식 사이트에서 데이터 수집
+      - name: 공식 사이트에서 데이터 수집 (안 열리면 백업 사이트)
         if: github.event_name != 'push'
+        env:
+          SOURCE: ${{ inputs.source }}
         run: |
           npm install --no-audit --no-fund
           node update.mjs

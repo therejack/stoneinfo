@@ -1,25 +1,44 @@
-// hwansoo.top 공개 게시판에서 페트·랭킹·퀘스트를 읽어 site/pets.json, site/live.json 을 새로 만든다.
+// hwansoo.top(백업: hwansoo.com) 공개 게시판에서 페트·랭킹·퀘스트를 읽어 site/pets.json, site/live.json 을 새로 만든다.
 // 결과가 이상하면 파일을 건드리지 않고 실패로 끝난다(사이트는 이전 데이터를 유지).
 import {parseHTML} from 'linkedom';
 import {readFileSync, writeFileSync} from 'node:fs';
 
-const BASE = 'https://www.hwansoo.top/bbs/board.php?bo_table=';
+// 공식 사이트가 열리지 않으면 백업 사이트로 넘어가 이어서 수집한다. SOURCE=backup 이면 백업만 사용(시험용).
+const HOSTS = ['https://www.hwansoo.top', 'https://hwansoo.com'];
+if (process.env.SOURCE === 'backup') HOSTS.shift();
+let host = 0;
 const DELAY = +(process.env.DELAY ?? 250);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const tx = e => (e ? e.textContent : '').replace(/\s+/g, ' ').trim();
 const idOf = a => +((a?.getAttribute('href') || '').match(/wr_id=(\d+)/) || [])[1];
 
-async function get(path) {
+async function load(site, path) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(BASE + path, {headers: {'user-agent': 'stoneinfo-updater (daily fan site update)'}, signal: AbortSignal.timeout(30000)});
+      const r = await fetch(`${site}/bbs/board.php?bo_table=${path}`, {headers: {'user-agent': 'stoneinfo-updater (daily fan site update)'}, signal: AbortSignal.timeout(30000)});
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = parseHTML(await r.text()).document;
+      const html = await r.text(), d = parseHTML(html).document;
+      // 점검 안내나 엉뚱한 페이지가 200으로 와도 실패로 본다
+      if (!html.includes('bo_table=') || (path === 'pets&page=1' && !d.querySelector('.pets_item'))) throw new Error('게시판 화면이 아님');
       await wait(DELAY);
       return d;
     } catch (e) {
-      if (i > 2) throw new Error(`${path}: ${e.message}`);
+      if (i > 2) throw new Error(`${site} ${path}: ${e.message}`);
       await wait(DELAY * 20);
+    }
+  }
+}
+
+async function get(path) {
+  for (;;) {
+    const h = host;
+    try { return await load(HOSTS[h], path); }
+    catch (e) {
+      if (host === h) {
+        if (h + 1 >= HOSTS.length) throw e;
+        host = h + 1;
+        console.warn(`${e.message}\n→ 백업 사이트로 전환: ${HOSTS[host]}`);
+      }
     }
   }
 }
@@ -89,7 +108,7 @@ if (dropped > 30) problems.push('비정상 랭커 기록 ' + dropped);
 if (problems.length) { console.error('갱신 중단, 이전 데이터 유지:\n' + problems.join('\n')); process.exit(1); }
 
 const good = pets.filter(p => !bad.includes(p.id));
-const live = {updated: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), pets: good.length, ranks, maxId: Math.max(...good.map(p => p.id)), dropped, raidIds: old.raidIds, quests};
+const live = {source: HOSTS[host], updated: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), pets: good.length, ranks, maxId: Math.max(...good.map(p => p.id)), dropped, raidIds: old.raidIds, quests};
 writeFileSync('site/pets.json', '[\n' + good.map(p => JSON.stringify(p)).join(',\n') + '\n]\n');
 writeFileSync('site/live.json', JSON.stringify(live) + '\n');
-console.log(`완료: ${live.updated}, 페트 ${live.pets}, 랭커 ${ranks}, 퀘스트 ${quests.length}`);
+console.log(`완료: ${live.updated}, ${live.source}, 페트 ${live.pets}, 랭커 ${ranks}, 퀘스트 ${quests.length}`);
