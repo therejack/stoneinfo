@@ -70,7 +70,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 .more{width:100%;margin-top:14px}
 @media(max-width:560px){.three{grid-template-columns:1fr 1fr}.three>:first-child{grid-column:1/-1}}
 </style>
-<section id="dex" hidden><div class="head"><h2>페트 도감</h2></div>
+<section id="dex" hidden><div class="tabs" data-tabs="dex"></div><div class="head"><h2>페트 도감</h2></div>
 <div class="filters"><input id="q" aria-label="페트 이름 검색" placeholder="페트 이름 또는 초성 (예: ㅇㄱㄹ)" autocomplete="off">
 <div class="row" id="els"></div>
 <div class="three"><select id="cat" aria-label="획득 방법"></select><select id="grade" aria-label="판매등급"><option value="">모든 판매등급</option><option value="0">일반등급</option><option value="2">2등급</option><option value="1">1등급</option></select><select id="sort" aria-label="정렬"><option value="new">최근 등록순</option><option value="t">총성장률순</option><option value="0">공격 성장순</option><option value="1">방어 성장순</option><option value="2">순발 성장순</option><option value="3">내구 성장순</option><option value="n">이름순</option></select></div>
@@ -143,7 +143,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 @media(max-width:480px){.drop{grid-template-columns:1fr}}
 </style>
 <section id="raid" hidden><div class="tabs" data-tabs="guide"></div><div class="head"><h2>레이드 공략 정보</h2></div><div class="row" id="rt" style="margin-bottom:16px"></div><div id="ro"></div></section>
-<section id="ride" hidden><div class="tabs" data-tabs="guide"></div><div class="head"><h2>캐릭터별 탑승 페트</h2><p class="dim">캐릭터를 고르면 탈 수 있는 페트가 나옵니다. 페트를 누르면 도감이 열립니다.</p></div><div class="row" id="yt" style="margin-bottom:16px"></div><div class="box"><div class="row" id="yo"></div><a id="ya">공식 원문 보기</a></div></section>
+<section id="ride" hidden><div class="tabs" data-tabs="dex"></div><div class="head"><h2>캐릭터별 탑승 페트</h2><p class="dim">캐릭터를 고르면 탈 수 있는 페트가 나옵니다. 페트를 누르면 도감이 열립니다.</p></div><div class="row" id="yt" style="margin-bottom:16px"></div><div class="box"><div class="row" id="yo"></div><a id="ya">공식 원문 보기</a></div></section>
 <section id="quest" hidden><div class="tabs" data-tabs="guide"></div><div class="head"><h2>퀘스트 찾기</h2><p class="dim">제목을 누르면 공식 사이트의 공략으로 이동합니다.</p></div><input id="qq" aria-label="퀘스트 검색" placeholder="퀘스트 이름 또는 초성" autocomplete="off" style="margin-bottom:14px"><div class="qs" id="qo"></div></section>
 <footer class="small dim" style="margin-top:36px;border-top:1px solid var(--line);padding-top:16px">데이터 출처: <a id="src" href="https://hwansoo.top/">환수강림 LIGHT 공식 사이트</a> (<span id="fd">기준일 확인 중</span>). 운영진과 관계없는 비공식 팬 도구입니다.<br><b style="display:block;margin-top:8px;color:var(--ink)">제작자:잭</b></footer>
 </main>
@@ -171,10 +171,10 @@ let P=[],G={raids:[],ride:[],quests:[],exp:[]},fav=new Set(store('fav')||[]),el=
 
 $('tools').innerHTML=[['dex','dex','페트 도감','속성·성장률·획득처'],['rank','rank','명예의 전당','페트별 TOP 3 랭커'],['grow','grow','성장 비교','레벨별 예상 능력치'],['chance','chance','랭킹 계산기','내 페트 순위권 예상'],['exp','exp','경험치 계산기','목표 레벨까지 경험치'],['hwanpo','hwanpo','환포 계산기','1~5환 환포 계산'],['sell','sell','판매 계산기','판매가와 육성시간'],['item','item','아이템 감정기','맥옵 대비 확인'],['raid','raid','레이드 정보','몬스터·기술·보상'],['ride','ride','탑승 정보','캐릭터별 탑승 페트'],['quest','quest','퀘스트 찾기','공식 공략 바로가기']].map(([g,i,t,s])=>`<button data-go="${g}">${ic(i)}<b>${t}</b><span class="small dim">${s}</span></button>`).join('');
 $('nav').innerHTML=[['home','홈'],['dex','도감'],['rank','랭킹'],['calc','계산기'],['guide','공략']].map(([k,t])=>`<button data-go="${{calc:'grow',guide:'raid'}[k]||k}" data-n="${k}">${ic(k)}${t}</button>`).join('');
-const TB={calc:[['grow','성장 비교'],['chance','랭킹 계산'],['exp','경험치'],['hwanpo','환포'],['sell','판매'],['item','아이템 감정']],guide:[['raid','레이드'],['ride','탑승'],['quest','퀘스트']]};
+const TB={calc:[['grow','성장 비교'],['chance','랭킹 계산'],['exp','경험치'],['hwanpo','환포'],['sell','판매'],['item','아이템 감정']],guide:[['raid','레이드'],['quest','퀘스트']],dex:[['dex','페트 도감'],['ride','탑승 정보']]};
 const views=['home','dex','rank','grow','chance','exp','hwanpo','sell','item','raid','ride','quest'];
 const show=()=>{let v=location.hash.slice(1);if(!views.includes(v))v='home';if($('d').open)$('d').close();
- views.forEach(x=>$(x).hidden=x!==v);const g=TB.calc.some(t=>t[0]===v)?'calc':TB.guide.some(t=>t[0]===v)?'guide':v;
+ views.forEach(x=>$(x).hidden=x!==v);const g=Object.keys(TB).find(k=>TB[k].some(t=>t[0]===v))||v;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.n===g?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  document.querySelectorAll('[data-tabs]').forEach(t=>t.innerHTML=chips(TB[t.dataset.tabs],v,'go'));scrollTo(0,0)};
 const go=v=>{if(location.hash.slice(1)===v)show();else location.hash=v};
