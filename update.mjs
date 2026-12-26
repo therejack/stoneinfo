@@ -12,7 +12,7 @@ const idOf = a => +((a?.getAttribute('href') || '').match(/wr_id=(\d+)/) || [])[
 async function get(path) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(BASE + path, {headers: {'user-agent': 'hwansoonote-updater (daily fan site update)'}, signal: AbortSignal.timeout(30000)});
+      const r = await fetch(BASE + path, {headers: {'user-agent': 'stoneinfo-updater (daily fan site update)'}, signal: AbortSignal.timeout(30000)});
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = parseHTML(await r.text()).document;
       await wait(DELAY);
