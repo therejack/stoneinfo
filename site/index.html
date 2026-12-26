@@ -151,7 +151,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 nav{position:fixed;inset:auto 0 0;background:#0a1f20;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
 nav div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}nav button{display:grid;justify-items:center;gap:2px;padding:9px 0;font-size:14px;color:var(--dim)}nav svg{width:24px;height:24px}nav [aria-current]{color:var(--hot);font-weight:700}
 dialog{width:min(640px,calc(100% - 24px));max-height:88dvh;overflow:auto;border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:20px}dialog::backdrop{background:#041010cc}
-#d>div{display:grid;gap:16px}.st{display:grid;grid-template-columns:4em 3em 1fr 4em;gap:10px;align-items:center}.st b{text-align:right}
+#d>div{display:grid;gap:16px}.pic{display:grid;place-items:center;height:180px;border-radius:16px;background:#f6eedb}.pic img{height:150px;max-width:90%;object-fit:contain}.st{display:grid;grid-template-columns:4em 3em 1fr 4em;gap:10px;align-items:center}.st b{text-align:right}
 </style>
 <nav aria-label="주 메뉴"><div id="nav"></div></nav>
 <dialog id="d" aria-label="페트 상세"></dialog>
@@ -189,7 +189,7 @@ const dex=()=>{$('els').innerHTML=chips([['','전체'],['지','지'],['수','수
 
 const open_=id=>{const p=P.find(x=>x.id===id);if(!p)return;const mx=SN.map((_,i)=>Math.max(...P.map(x=>x.g[i]))),pos=P.filter(x=>x.t>p.t).length+1;
  const kin=P.filter(x=>x.id!==id&&base(x.n)===base(p.n)),rd=p.ride?G.ride.filter(r=>r[2].includes(p.n)||r[2].includes(base(p.n))):[];
- $('d').innerHTML=`<div><div class="row" style="justify-content:space-between"><h2>${esc(p.n)}</h2><button class="line" data-x>닫기</button></div><div class="row">${elh(p.el)}<span class="dim">${GR[p.grade]} · ${p.ride?'탑승 가능':'탑승 불가'}</span></div>
+ $('d').innerHTML=`<div><div class="row" style="justify-content:space-between"><h2>${esc(p.n)}</h2><button class="line" data-x>닫기</button></div>${p.img?`<div class="pic"><img id="pimg" alt="${esc(p.n)} 모습"></div>`:''}<div class="row">${elh(p.el)}<span class="dim">${GR[p.grade]} · ${p.ride?'탑승 가능':'탑승 불가'}</span></div>
  <div class="row"><span class="big">${p.t.toFixed(3)}</span><span class="dim">총성장률<br>${P.length}종 중 ${pos}위</span></div>
  <div style="display:grid;gap:8px"><div class="st small dim"><span>능력치</span><span>초기치</span><span></span><b>성장률</b></div>${SN.map((n,i)=>`<div class="st"><span>${n}</span><span>${p.b[i]}</span><div class="bar"><i style="width:${p.g[i]/mx[i]*100}%"></i></div><b>${p.g[i].toFixed(3)}</b></div>`).join('')}</div>
  <p><span class="dim">획득 방법</span> ${esc(p.src)}</p>
@@ -197,6 +197,7 @@ const open_=id=>{const p=P.find(x=>x.id===id);if(!p)return;const mx=SN.map((_,i)
  ${kin.length?`<div class="row"><span class="dim">같은 계열</span>${kin.map(k=>`<button class="chip" data-pet="${k.id}">${esc(k.n)}</button>`).join('')}</div>`:''}
  ${p.top.length?rtab(p):'<p class="dim">등록된 랭커가 없습니다.</p>'}
  <div class="row"><button class="go" data-cmp="${p.id}">성장 비교하기</button><button class="line" data-rc="${p.id}">랭킹 계산</button><button class="line" data-fav="${p.id}" aria-pressed="${fav.has(p.id)}">${fav.has(p.id)?'즐겨찾기 해제':'즐겨찾기'}</button><a href="${URL_}pets&wr_id=${p.id}">공식 원문</a></div></div>`;
+ if(p.img){const im=$('pimg'),hs=[URL_.split('/bbs')[0],'https://hwansoo.com','https://www.hwansoo.top'];let i=0;const nx=()=>{if(i<hs.length)im.src=`${hs[i++]}/data/file/pets/${encodeURIComponent(p.img)}`;else im.parentNode.remove()};im.onerror=nx;nx()}
  if(!$('d').open)$('d').showModal();$('d').scrollTop=0};
 
 const sum=k=>k[2]+k[3]+k[4],val=k=>rs===5?sum(k):k[2+rs];

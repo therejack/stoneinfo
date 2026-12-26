@@ -58,7 +58,8 @@ for (let p = 1; p <= 200; p++) {
     const grade = R[4]?.[1] || '', n = tx(a);
     let src = tx(e.querySelector('.detail_pets'));
     if (['', '-', '+', "'"].includes(src)) src = '획득처 미기재';
-    pets.push({id, n, src, cat: cat(src, n),
+    const img = (e.querySelector('img')?.getAttribute('src') || '').match(/\/data\/file\/pets\/([\w.-]+)$/)?.[1] || '';
+    pets.push({id, n, img, src, cat: cat(src, n),
       el: [...e.querySelectorAll('.level .label')].map(x => tx(x).match(/([지수화풍]).*?(\d+)/)).filter(Boolean).map(m => [m[1], +m[2]]),
       b: (R[1] || []).slice(1).map(Number), g: (R[2] || []).slice(1).map(Number), t: Number(R[3]?.[3]),
       ride: +(R[3]?.[1] === '탑승가능'), grade: grade[0] === '1' ? 1 : grade[0] === '2' ? 2 : 0, top: []});
