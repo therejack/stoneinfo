@@ -72,7 +72,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 </style>
 <section id="dex" hidden><div class="tabs" data-tabs="dex"></div><div class="head"><h2>페트 도감</h2></div>
 <div class="filters"><input id="q" aria-label="페트 이름 검색" placeholder="페트 이름 또는 초성 (예: ㅇㄱㄹ)" autocomplete="off">
-<div class="row" id="els"></div>
+<div class="row" id="els"></div><div class="row" id="elv" aria-label="속성 수치" hidden></div>
 <div class="three"><select id="cat" aria-label="획득 방법"></select><select id="grade" aria-label="판매등급"><option value="">모든 판매등급</option><option value="0">일반등급</option><option value="2">2등급</option><option value="1">1등급</option></select><select id="sort" aria-label="정렬"><option value="new">최근 등록순</option><option value="t">총성장률순</option><option value="0">공격 성장순</option><option value="1">방어 성장순</option><option value="2">순발 성장순</option><option value="3">내구 성장순</option><option value="n">이름순</option></select></div>
 <p class="dim" id="cnt" aria-live="polite"></p></div>
 <div class="pets" id="pets"></div><button class="line more" id="more">더 보기</button></section>
@@ -167,7 +167,7 @@ const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',cho=s=>[..
 const hit=(s,q)=>{q=q.replace(/\s/g,'').toLowerCase();s=s.replace(/\s/g,'').toLowerCase();return !q||s.includes(q)||(/^[ㄱ-ㅎ()]+$/.test(q)&&cho(s).includes(q))};
 const base=n=>n.replace(/\([^)]*\)$/,'');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('hn-'+k));localStorage.setItem('hn-'+k,JSON.stringify(v))}catch{return null}};
-let P=[],G={raids:[],ride:[],quests:[],exp:[]},fav=new Set(store('fav')||[]),el='',only='',lim=40,rmode='pet',rs=5,rlim=30,sg=0,raid=0,rider=0;
+let P=[],G={raids:[],ride:[],quests:[],exp:[]},fav=new Set(store('fav')||[]),el='',elv=0,only='',lim=40,rmode='pet',rs=5,rlim=30,sg=0,raid=0,rider=0;
 
 $('tools').innerHTML=[['dex','dex','페트 도감','속성·성장률·획득처'],['rank','rank','명예의 전당','페트별 TOP 3 랭커'],['grow','grow','성장 비교','레벨별 예상 능력치'],['chance','chance','랭킹 계산기','내 페트 순위권 예상'],['exp','exp','경험치 계산기','목표 레벨까지 경험치'],['hwanpo','hwanpo','환포 계산기','1~5환 환포 계산'],['sell','sell','판매 계산기','판매가와 육성시간'],['item','item','아이템 감정기','맥옵 대비 확인'],['raid','raid','레이드 정보','몬스터·기술·보상'],['ride','ride','탑승 정보','캐릭터별 탑승 페트'],['quest','quest','퀘스트 찾기','공식 공략 바로가기']].map(([g,i,t,s])=>`<button data-go="${g}">${ic(i)}<b>${t}</b><span class="small dim">${s}</span></button>`).join('');
 $('nav').innerHTML=[['home','홈'],['dex','도감'],['rank','랭킹'],['calc','계산기'],['guide','공략']].map(([k,t])=>`<button data-go="${{calc:'grow',guide:'raid'}[k]||k}" data-n="${k}">${ic(k)}${t}</button>`).join('');
@@ -181,9 +181,9 @@ const go=v=>{if(location.hash.slice(1)===v)show();else location.hash=v};
 addEventListener('hashchange',show);
 
 const list=()=>{const q=$('q').value,c=$('cat').value,g=$('grade').value,s=$('sort').value;
- let a=P.filter(p=>hit(p.n,q)&&(!el||p.el.some(e=>e[0]===el))&&(!c||p.cat===c)&&(g===''||p.grade===+g)&&(only!=='ride'||p.ride)&&(only!=='fav'||fav.has(p.id)));
+ let a=P.filter(p=>hit(p.n,q)&&(!el||p.el.some(e=>e[0]===el&&(!elv||e[1]===elv)))&&(!c||p.cat===c)&&(g===''||p.grade===+g)&&(only!=='ride'||p.ride)&&(only!=='fav'||fav.has(p.id)));
  if(s==='n')a.sort((x,y)=>x.n.localeCompare(y.n,'ko'));else if(s==='t')a.sort((x,y)=>y.t-x.t);else if(s==='new')a.sort((x,y)=>y.id-x.id);else a.sort((x,y)=>y.g[s]-x.g[s]);return a};
-const dex=()=>{$('els').innerHTML=chips([['','전체'],['지','지'],['수','수'],['화','화'],['풍','풍']],el,'el')+chips([['ride','탑승 가능'],['fav','즐겨찾기']],only,'only');
+const dex=()=>{if(!el)elv=0;$('elv').hidden=!el;if(el)$('elv').innerHTML=chips([[0,el+' 전체'],...[10,9,8,7,6,5,4,3,2,1].filter(n=>P.some(p=>p.el.some(e=>e[0]===el&&e[1]===n))).map(n=>[n,`${el} ${n}`])],elv,'elv');$('els').innerHTML=chips([['','전체'],['지','지'],['수','수'],['화','화'],['풍','풍']],el,'el')+chips([['ride','탑승 가능'],['fav','즐겨찾기']],only,'only');
  const a=list();$('cnt').textContent=a.length?`${nf(a.length)}종`:'조건에 맞는 페트가 없습니다. 필터를 줄여 보세요.';
  $('pets').innerHTML=a.slice(0,lim).map(p=>`<button class="pet" data-pet="${p.id}"><span class="t"><b>${esc(p.n)}</b><strong>${p.t.toFixed(3)}</strong></span><span>${elh(p.el)}${p.ride?'<span class="small dim">탑승 가능</span>':''}</span><span class="four">${SN.map((n,i)=>`<span>${n}<b>${p.g[i].toFixed(3)}</b></span>`).join('')}</span><span class="small dim">${esc(p.src)} · ${GR[p.grade]}</span></button>`).join('');$('more').hidden=a.length<=lim};
 
@@ -291,7 +291,7 @@ const ride=()=>{$('yt').innerHTML=chips(G.ride.map((r,i)=>[i,r[0]]),rider,'rider
 const quest=()=>{const a=G.quests.filter(q=>hit(q[1],$('qq').value));$('qo').innerHTML=a.map(q=>`<a href="${URL_}quests&wr_id=${q[0]}">${esc(q[1])}</a>`).join('')||'<p class="dim">찾는 퀘스트가 없습니다.</p>'};
 
 document.addEventListener('click',e=>{if(e.target===$('d'))return $('d').close();const b=e.target.closest('button');if(!b)return;const D=b.dataset;
- if(D.go)go(D.go);else if('el'in D){el=D.el;lim=40;dex()}else if('only'in D){only=only===D.only?'':D.only;lim=40;dex()}
+ if(D.go)go(D.go);else if('el'in D){el=D.el;elv=0;lim=40;dex()}else if('elv'in D){elv=+D.elv;lim=40;dex()}else if('only'in D){only=only===D.only?'':D.only;lim=40;dex()}
  else if(D.pet)open_(+D.pet);else if('x'in D)$('d').close();
  else if(D.fav){const i=+D.fav;fav.has(i)?fav.delete(i):fav.add(i);store('fav',[...fav]);b.textContent=fav.has(i)?'즐겨찾기 해제':'즐겨찾기';b.setAttribute('aria-pressed',fav.has(i));dex()}
  else if(D.cmp){const p=P.find(x=>x.id===+D.cmp);if($('gb').value===p.n||$('ga').value!==p.n)$('gb').value=$('ga').value;$('ga').value=p.n;grow();$('d').close();go('grow')}
