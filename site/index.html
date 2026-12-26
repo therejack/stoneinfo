@@ -39,7 +39,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 .hero h1{font-size:clamp(40px,7vw,68px)}.hero p{max-width:15em;margin-top:8px}
 @media(max-width:640px){.hero{height:350px}.hero svg{top:112px;height:238px}}
 .find{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 28px}
-.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.tools>:first-child{grid-column:span 2}.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
 .tools button{background:var(--card);border-radius:18px;padding:18px;text-align:left;display:grid;gap:4px;align-content:start}
 .tools button:hover{background:var(--up)}.tools svg{width:34px;height:34px;color:var(--hot);margin-bottom:6px}
 .tools b{font-size:18px}
@@ -103,6 +103,21 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <div class="cols"><div class="box"><div class="row" id="sg"></div><label><span>판매 레벨 <b id="slv"></b></span><input type="range" id="sl" min="1" max="150" value="100"></label><div class="row" id="sp"></div><label>시작 레벨<input id="s0" type="number" inputmode="numeric" min="1" max="150" value="1"></label><label>시간당 경험치 (만)<input id="sx" type="number" inputmode="numeric" min="1" value="800"></label></div>
 <div class="box"><span class="dim">예상 판매가격</span><div class="big" id="sv"></div><div id="so" style="display:grid;gap:10px"></div><p class="small dim">경험치는 공식 경험치 테이블 기준입니다. 판매가는 10 × 레벨² + 10 × 레벨 − 10, 2등급 3배, 1등급 5배로 추정한 값이라 게임에서 한 번 확인하세요.</p></div></div></section>
 
+<style>
+.fr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.fr input{padding:0 8px;text-align:center}.fr label{font-size:14px}
+.vs{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.vs .t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:14px;font-weight:700;padding:3px 12px;border-radius:12px;color:#0d2627;flex:none}.two2 .big{font-size:clamp(26px,7.5vw,40px);white-space:nowrap}.two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style>
+<section id="chance" hidden><div class="tabs" data-tabs="calc"></div><div class="head"><h2>랭킹 계산기</h2><p class="dim">내 페트가 공식 TOP 3 기록을 넘을 수 있는지 비교합니다.</p></div>
+<div class="cols"><div class="box"><label>페트 이름<input id="cn" list="names" autocomplete="off" placeholder="예: 기계풍말(환) 또는 기계풍말환"></label>
+<div><span class="dim">Lv.1 초기치 (내 개체와 다르면 고쳐 주세요)</span><div class="fr" id="ci"></div></div>
+<label>현재 레벨<input id="cl" type="number" inputmode="numeric" min="2" max="150" placeholder="예: 140"></label>
+<div><span class="dim">현재 능력치</span><div class="fr" id="cc"></div></div>
+<label>능력치에 포함된 랭킹 버프<select id="cb"><option value="0">없음</option><option value="3">1위 버프 (공·방·순 +3)</option><option value="2">2위 버프 (공·방·순 +2)</option><option value="1">3위 버프 (공·방·순 +1)</option></select></label>
+<button class="line" id="cx">능력치 지우기</button></div>
+<div class="box" id="co" aria-live="polite"></div></div>
+<p class="small dim" style="margin-top:14px">성장률은 (현재 능력치 − 초기치) ÷ (레벨 − 1), 전투력은 공 + 방 + 순 + 내 ÷ 4입니다. 랭커와 같은 레벨이 됐을 때를 예상해 비교하며, 전투력 차이가 +3 이상이면 추월 예상, −3 이하면 어려움, 그 사이는 근접으로 표시합니다. 실제 순위를 보장하지는 않습니다.</p></section>
+
 <section id="exp" hidden><div class="tabs" data-tabs="calc"></div><div class="head"><h2>경험치 계산기</h2><p class="dim">목표 레벨까지 필요한 경험치와 시간을 계산합니다.</p></div>
 <div class="cols"><div class="box"><div class="cols two"><label>현재 레벨<input id="xf" type="number" inputmode="numeric" min="1" max="149" value="100"></label><label>목표 레벨<input id="xt" type="number" inputmode="numeric" min="2" max="150" value="110"></label></div><label>시간당 획득 경험치 (선택)<input id="xh" type="number" inputmode="numeric" min="1" placeholder="예: 500000"></label></div>
 <div class="box" aria-live="polite"><span class="dim" id="xr"></span><div class="big" id="xv"></div><b id="xk"></b><div id="xo" style="display:grid;gap:10px"></div></div></div></section>
@@ -143,7 +158,7 @@ dialog{width:min(640px,calc(100% - 24px));max-height:88dvh;overflow:auto;border:
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=n=>Math.round(n).toLocaleString('ko-KR');
-const I={home:'M3 11 12 4l9 7v9h-6v-6H9v6H3z',dex:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14',rank:'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 4v5m-4 0h8',calc:'M5 3h14v18H5zM8 7h8M8 12h2m4 0h2m-8 5h2m4 0h2',guide:'M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4',grow:'M4 20V10m6 10V4m6 16v-8m5 8H2',sell:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 9l2 7 2-6 2 6 2-7',exp:'M12 20V5m-6 6 6-6 6 6',hwanpo:'M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5',item:'M12 3 4 8v8l8 5 8-5V8zM4 8l8 5 8-5m-8 5v8',raid:'M4 4l12 12m4-12L8 16m-4 1 3 3m10 0 3-3M4 4v4m0-4h4m12 0v4m0-4h-4',ride:'M4 18c0-7 4-9 9-9l3-5 4 5-3 3v6M8 18v-4m5 4v-4',quest:'M6 3h9l4 4v14H6zM9 12l2 2 4-4'};
+const I={home:'M3 11 12 4l9 7v9h-6v-6H9v6H3z',dex:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14',rank:'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 4v5m-4 0h8',calc:'M5 3h14v18H5zM8 7h8M8 12h2m4 0h2m-8 5h2m4 0h2',guide:'M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4',grow:'M4 20V10m6 10V4m6 16v-8m5 8H2',sell:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 9l2 7 2-6 2 6 2-7',chance:'M4 21V11h5v10M9 21V5h6v16m0-7h5v7M2 21h20',exp:'M12 20V5m-6 6 6-6 6 6',hwanpo:'M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5',item:'M12 3 4 8v8l8 5 8-5V8zM4 8l8 5 8-5m-8 5v8',raid:'M4 4l12 12m4-12L8 16m-4 1 3 3m10 0 3-3M4 4v4m0-4h4m12 0v4m0-4h-4',ride:'M4 18c0-7 4-9 9-9l3-5 4 5-3 3v6M8 18v-4m5 4v-4',quest:'M6 3h9l4 4v14H6zM9 12l2 2 4-4'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
 const SN=['공격력','방어력','순발력','내구력'],GR=['일반등급','1등급','2등급'],URL_='https://www.hwansoo.top/bbs/board.php?bo_table=';
 const chips=(a,cur,k)=>a.map(([v,t])=>`<button class="chip" data-${k}="${esc(v)}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');
@@ -154,10 +169,10 @@ const base=n=>n.replace(/\([^)]*\)$/,'');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('hn-'+k));localStorage.setItem('hn-'+k,JSON.stringify(v))}catch{return null}};
 let P=[],G={raids:[],ride:[],quests:[],exp:[]},fav=new Set(store('fav')||[]),el='',only='',lim=40,rmode='pet',rs=5,rlim=30,sg=0,raid=0,rider=0;
 
-$('tools').innerHTML=[['dex','dex','페트 도감','속성·성장률·획득처'],['rank','rank','명예의 전당','페트별 TOP 3 랭커'],['grow','grow','성장 비교','레벨별 예상 능력치'],['exp','exp','경험치 계산기','목표 레벨까지 경험치'],['hwanpo','hwanpo','환포 계산기','1~5환 환포 계산'],['sell','sell','판매 계산기','판매가와 육성시간'],['item','item','아이템 감정기','맥옵 대비 확인'],['raid','raid','레이드 정보','몬스터·기술·보상'],['ride','ride','탑승 정보','캐릭터별 탑승 페트'],['quest','quest','퀘스트 찾기','공식 공략 바로가기']].map(([g,i,t,s])=>`<button data-go="${g}">${ic(i)}<b>${t}</b><span class="small dim">${s}</span></button>`).join('');
+$('tools').innerHTML=[['dex','dex','페트 도감','속성·성장률·획득처'],['rank','rank','명예의 전당','페트별 TOP 3 랭커'],['grow','grow','성장 비교','레벨별 예상 능력치'],['chance','chance','랭킹 계산기','내 페트 순위권 예상'],['exp','exp','경험치 계산기','목표 레벨까지 경험치'],['hwanpo','hwanpo','환포 계산기','1~5환 환포 계산'],['sell','sell','판매 계산기','판매가와 육성시간'],['item','item','아이템 감정기','맥옵 대비 확인'],['raid','raid','레이드 정보','몬스터·기술·보상'],['ride','ride','탑승 정보','캐릭터별 탑승 페트'],['quest','quest','퀘스트 찾기','공식 공략 바로가기']].map(([g,i,t,s])=>`<button data-go="${g}">${ic(i)}<b>${t}</b><span class="small dim">${s}</span></button>`).join('');
 $('nav').innerHTML=[['home','홈'],['dex','도감'],['rank','랭킹'],['calc','계산기'],['guide','공략']].map(([k,t])=>`<button data-go="${{calc:'grow',guide:'raid'}[k]||k}" data-n="${k}">${ic(k)}${t}</button>`).join('');
-const TB={calc:[['grow','성장 비교'],['exp','경험치'],['hwanpo','환포'],['sell','판매'],['item','아이템 감정']],guide:[['raid','레이드'],['ride','탑승'],['quest','퀘스트']]};
-const views=['home','dex','rank','grow','exp','hwanpo','sell','item','raid','ride','quest'];
+const TB={calc:[['grow','성장 비교'],['chance','랭킹 계산'],['exp','경험치'],['hwanpo','환포'],['sell','판매'],['item','아이템 감정']],guide:[['raid','레이드'],['ride','탑승'],['quest','퀘스트']]};
+const views=['home','dex','rank','grow','chance','exp','hwanpo','sell','item','raid','ride','quest'];
 const show=()=>{let v=location.hash.slice(1);if(!views.includes(v))v='home';if($('d').open)$('d').close();
  views.forEach(x=>$(x).hidden=x!==v);const g=TB.calc.some(t=>t[0]===v)?'calc':TB.guide.some(t=>t[0]===v)?'guide':v;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.n===g?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -181,7 +196,7 @@ const open_=id=>{const p=P.find(x=>x.id===id);if(!p)return;const mx=SN.map((_,i)
  ${rd.length?`<p><span class="dim">탑승 캐릭터(원종 기준)</span> ${rd.map(r=>esc(r[0])).join(', ')}</p>`:''}
  ${kin.length?`<div class="row"><span class="dim">같은 계열</span>${kin.map(k=>`<button class="chip" data-pet="${k.id}">${esc(k.n)}</button>`).join('')}</div>`:''}
  ${p.top.length?rtab(p):'<p class="dim">등록된 랭커가 없습니다.</p>'}
- <div class="row"><button class="go" data-cmp="${p.id}">성장 비교하기</button><button class="line" data-fav="${p.id}" aria-pressed="${fav.has(p.id)}">${fav.has(p.id)?'즐겨찾기 해제':'즐겨찾기'}</button><a href="${URL_}pets&wr_id=${p.id}">공식 원문</a></div></div>`;
+ <div class="row"><button class="go" data-cmp="${p.id}">성장 비교하기</button><button class="line" data-rc="${p.id}">랭킹 계산</button><button class="line" data-fav="${p.id}" aria-pressed="${fav.has(p.id)}">${fav.has(p.id)?'즐겨찾기 해제':'즐겨찾기'}</button><a href="${URL_}pets&wr_id=${p.id}">공식 원문</a></div></div>`;
  if(!$('d').open)$('d').showModal();$('d').scrollTop=0};
 
 const sum=k=>k[2]+k[3]+k[4],val=k=>rs===5?sum(k):k[2+rs];
@@ -201,6 +216,21 @@ const price=(l,g)=>Math.max(0,10*l*l+10*l-10)*[1,5,3][g];
 const sell=()=>{const l=+$('sl').value,s=Math.min(l,Math.max(1,+$('s0').value||1)),x=Math.max(1,+$('sx').value||1)*1e4;$('slv').textContent='Lv.'+l;$('sg').innerHTML=chips([[0,'일반등급'],[2,'2등급'],[1,'1등급']],sg,'sg');$('sp').innerHTML=chips([80,90,100,110,120,140,150].map(v=>[v,v]),l,'sp');
  const e=G.exp.slice(s-1,l-1).reduce((a,b)=>a+b,0),h=e/x,v=price(l,sg);$('sv').textContent=nf(v)+' ST';
  $('so').innerHTML=[['필요 경험치',nf(e)],['예상 사냥시간',h<1?nf(h*60)+'분':h.toFixed(2)+'시간'],['시간당 판매금액',e?nf(v/h)+' ST':'-'],['일반 / 2등급 / 1등급',[0,2,1].map(g=>nf(price(l,g))).join(' / ')]].map(([a,b])=>`<div class="kv"><span class="dim">${a}</span><b>${b}</b></div>`).join('')};
+
+// 랭킹 계산기: 내 성장률로 랭커와 같은 레벨일 때의 전투력을 예상해 공식 TOP 3와 비교한다.
+const SH=['공격','방어','순발','내구'],nk=n=>n.replace(/[()\s]/g,'').toLowerCase(),f2=n=>n.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+$('ci').innerHTML=SH.map((n,i)=>`<label>${n}<input id="ci${i}" type="number" inputmode="numeric" min="0"></label>`).join('');$('cc').innerHTML=SH.map((n,i)=>`<label>${n}<input id="cc${i}" type="number" inputmode="numeric" min="0"></label>`).join('');
+const cpet=()=>{const q=nk($('cn').value);if(!q)return;const a=P.filter(p=>nk(p.n)===q);return a.find(p=>p.top.length)||a[0]},four=k=>SH.map((_,i)=>parseFloat($(k+i).value)),power=s=>s[0]+s[1]+s[2]+s[3]/4;
+const csave=()=>store('chance',{n:$('cn').value,i:SH.map((_,i)=>$('ci'+i).value),c:SH.map((_,i)=>$('cc'+i).value),l:$('cl').value,b:$('cb').value});
+const chance=()=>{const p=cpet(),b=four('ci'),L=+$('cl').value,bf=+$('cb').value,c=four('cc').map((v,i)=>i<3?v-bf:v),o=$('co'),say=t=>o.innerHTML=`<p class="dim">${t}</p>`+(p&&p.top.length?rtab(p):'');csave();
+ if(!p)return say($('cn').value.trim()?'도감에서 이 페트를 찾지 못했습니다. 목록에서 골라 주세요.':'페트 이름과 현재 능력치를 입력하면 결과가 바로 나옵니다.');
+ if(b.some(isNaN))return say('Lv.1 초기치를 모두 입력해 주세요.');if(!(L>=2&&L<=150)||c.some(isNaN))return say('현재 레벨(2~150)과 능력치 네 가지를 모두 입력해 주세요.');if(c.some((v,i)=>v<b[i]))return say('현재 능력치가 초기치보다 낮습니다. 입력한 값을 확인해 주세요.');
+ const g=c.map((v,i)=>(v-b[i])/(L-1)),t=g[0]+g[1]+g[2],d=t-p.t;
+ o.innerHTML=`<div class="two2"><div><span class="dim">총성장률</span><div class="big">${t.toFixed(3)}</div><span class="small dim">도감 ${p.t.toFixed(3)} 대비 ${d<0?'−':'+'}${Math.abs(d).toFixed(3)}</span></div><div><span class="dim">현재 전투력</span><div class="big">${f2(power(c))}</div>${bf?'<span class="small dim">버프 제외</span>':''}</div></div>
+ <div class="four">${SH.map((n,i)=>`<span>${n} 성장<b>${g[i].toFixed(3)}</b></span>`).join('')}</div>`+(p.top.length?p.top.map((k,i)=>{const e=k[1]===L?c:b.map((v,j)=>Math.round(v+g[j]*(k[1]-1))),m=power(e),y=power(k.slice(2)),x=m-y,[tx,col]=x>=3?['추월 예상','var(--지)']:x<=-3?['어려움','var(--화)']:['근접','var(--풍)'];
+  return`<div class="vs"><div class="t"><span><b>${i+1}위 ${esc(k[0])}</b> <span class="dim">Lv.${k[1]}</span></span><span class="tag" style="background:${col}">${tx}</span></div><div class="kv" style="border:0;padding:0"><span class="dim">${k[1]===L?'내 전투력':`내 Lv.${k[1]} 예상`} / 기록</span><b>${f2(m)} / ${f2(y)}</b></div><div class="kv" style="border:0;padding:0"><span class="dim">전투력 차이</span><b style="color:${col}">${x>0?'+':x<0?'−':''}${f2(Math.abs(x))}</b></div><span class="small dim">내 능력치 ${e.map(nf).join(' / ')}<br>랭커 능력치 ${k.slice(2).map(nf).join(' / ')}</span></div>`}).join(''):'<p class="dim">아직 등록된 랭커가 없는 페트입니다.</p>')};
+let cid;const cpick=()=>{const p=cpet();if(p&&p.id!==cid)p.b.forEach((v,i)=>$('ci'+i).value=v);cid=p?.id;chance()};
+$('cn').oninput=cpick;$('ci').oninput=$('cc').oninput=$('cl').oninput=$('cb').onchange=chance;$('cx').onclick=()=>{SH.forEach((_,i)=>$('cc'+i).value='');$('cl').value='';$('cb').value=0;chance()};
 
 const kor=n=>[[1e8,'억'],[1e4,'만'],[1,'']].map(([u,t])=>{const v=Math.floor(n/u);n%=u;return v?nf(v)+t:''}).filter(Boolean).join(' ')||'0';
 const expc=()=>{const a=parseInt($('xf').value,10),b=parseInt($('xt').value,10),h=parseFloat($('xh').value),bad=isNaN(a)||isNaN(b)?'현재 레벨과 목표 레벨을 입력하세요.':a<1||a>149?'현재 레벨은 1에서 149 사이로 입력하세요.':b>150?'목표 레벨은 150 이하로 입력하세요.':b<=a?'목표 레벨은 현재 레벨보다 커야 합니다.':'';
@@ -264,7 +294,7 @@ document.addEventListener('click',e=>{if(e.target===$('d'))return $('d').close()
  else if(D.pet)open_(+D.pet);else if('x'in D)$('d').close();
  else if(D.fav){const i=+D.fav;fav.has(i)?fav.delete(i):fav.add(i);store('fav',[...fav]);b.textContent=fav.has(i)?'즐겨찾기 해제':'즐겨찾기';b.setAttribute('aria-pressed',fav.has(i));dex()}
  else if(D.cmp){const p=P.find(x=>x.id===+D.cmp);if($('gb').value===p.n||$('ga').value!==p.n)$('gb').value=$('ga').value;$('ga').value=p.n;grow();$('d').close();go('grow')}
- else if(D.rm){rmode=D.rm;rlim=30;rank()}else if(D.rs){rs=+D.rs;rlim=30;rank()}else if(D.sg){sg=+D.sg;sell()}else if(D.sp){$('sl').value=D.sp;sell()}
+ else if(D.rc){$('cn').value=P.find(x=>x.id===+D.rc).n;cpick();$('d').close();go('chance')}else if(D.rm){rmode=D.rm;rlim=30;rank()}else if(D.rs){rs=+D.rs;rlim=30;rank()}else if(D.sg){sg=+D.sg;sell()}else if(D.sp){$('sl').value=D.sp;sell()}
  else if(D.raid){raid=+D.raid;raids()}else if(D.rider){rider=+D.rider;ride()}
  else if(D.find){const n=D.find==='기계말류'?'기계':D.find;const p=P.find(x=>x.n===n);if(p)open_(p.id);else{$('q').value=n;el=only='';$('cat').value='';$('grade').value='';lim=40;dex();go('dex')}}});
 $('more').onclick=()=>{lim+=40;dex()};$('rmore').onclick=()=>{rlim+=30;rank()};
@@ -277,7 +307,7 @@ item();show();
 Promise.all(['pets.json','guide.json','live.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.json()}))).then(([p,g,l])=>{P=p;G=g;G.quests=l.quests;$('rd').textContent=l.updated+' 수집'+(l.dropped?` · 능력치가 비정상인 기록 ${l.dropped}건 제외`:'');$('fd').textContent=l.updated+' 기준';
  $('cat').innerHTML='<option value="">모든 획득 방법</option>'+[...new Set(P.map(x=>x.cat))].sort((a,b)=>a.localeCompare(b,'ko')).map(c=>`<option>${esc(c)}</option>`).join('');
  $('names').innerHTML=[...new Set(P.map(x=>x.n))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<option value="${esc(n)}">`).join('');
- const s=store('grow')||['고르돈(환)','갈푸스(환)',140];$('ga').value=s[0];$('gb').value=s[1];$('gl').value=s[2];const x=store('exp');if(x)[$('xf').value,$('xt').value,$('xh').value]=x;expc();
+ const s=store('grow')||['고르돈(환)','갈푸스(환)',140];$('ga').value=s[0];$('gb').value=s[1];$('gl').value=s[2];const x=store('exp');if(x)[$('xf').value,$('xt').value,$('xh').value]=x;expc();const h=store('chance');if(h?.n){$('cn').value=h.n;cid=cpet()?.id;SH.forEach((_,i)=>{$('ci'+i).value=h.i[i];$('cc'+i).value=h.c[i]});$('cl').value=h.l;$('cb').value=h.b}chance();
  $('stat').textContent=`페트 ${nf(P.length)}종, 랭커 기록 ${nf(P.reduce((a,x)=>a+x.top.length,0))}건, 레이드 ${G.raids.length}개, 퀘스트 ${G.quests.length}개 수록`;
  dex();rank();grow();sell();raids();ride();quest()}).catch(()=>{$('stat').textContent='데이터를 불러오지 못했습니다. 새로고침해 주세요.'});
 }
