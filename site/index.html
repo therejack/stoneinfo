@@ -65,7 +65,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 .filters{display:grid;gap:10px;margin-bottom:16px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}
 .pet{background:var(--card);border-radius:18px;padding:16px;text-align:left;display:grid;gap:8px;align-content:start}
-.pet:hover{background:var(--up)}.pet .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pet .t b{font-size:19px}.pet .t strong{font-size:22px;color:var(--hot)}
+.top2{display:flex;gap:12px;align-items:center}.nm{flex:1;display:grid;gap:6px}.th{flex:none;width:76px;height:76px;border-radius:14px;background:#f6eedb;display:grid;place-items:center}.th img{max-width:66px;max-height:66px;object-fit:contain}.pet:hover{background:var(--up)}.pet .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pet .t b{font-size:19px}.pet .t strong{font-size:22px;color:var(--hot)}
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.four span{display:grid;font-size:13px;color:var(--dim)}.four b{font-size:16px;color:var(--ink)}
 .more{width:100%;margin-top:14px}
 @media(max-width:560px){.three{grid-template-columns:1fr 1fr}.three>:first-child{grid-column:1/-1}}
@@ -165,6 +165,10 @@ const chips=(a,cur,k)=>a.map(([v,t])=>`<button class="chip" data-${k}="${esc(v)}
 const elh=e=>e.length?e.map(([a,n])=>`<span class="el" style="background:var(--${a})">${a} ${n}</span>`).join(''):'<span class="small dim">속성 미기재</span>';
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;return n>=0&&n<11172?CHO[n/588|0]:c}).join('');
 const hit=(s,q)=>{q=q.replace(/\s/g,'').toLowerCase();s=s.replace(/\s/g,'').toLowerCase();return !q||s.includes(q)||(/^[ㄱ-ㅎ()]+$/.test(q)&&cho(s).includes(q))};
+// 페트 이미지: 공식 사이트에서 불러오고, 안 열리면 백업 사이트, 둘 다 안 되면 칸을 지운다.
+const hosts=()=>[...new Set([URL_.split('/bbs')[0],'https://www.hwansoo.top','https://hwansoo.com'])],src_=(f,i)=>`${hosts()[i]}/data/file/pets/${encodeURIComponent(f)}`;
+const pic=(p,c)=>p.img?`<span class="${c}"><img src="${src_(p.img,0)}" data-f="${esc(p.img)}" data-h="0" alt="${esc(p.n)}" loading="lazy" decoding="async"></span>`:'';
+document.addEventListener('error',e=>{const m=e.target;if(m.tagName!=='IMG'||!m.dataset.f)return;const i=+m.dataset.h+1;if(i<hosts().length){m.dataset.h=i;m.src=src_(m.dataset.f,i)}else m.parentNode.remove()},true);
 const base=n=>n.replace(/\([^)]*\)$/,'');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('hn-'+k));localStorage.setItem('hn-'+k,JSON.stringify(v))}catch{return null}};
 let P=[],G={raids:[],ride:[],quests:[],exp:[]},fav=new Set(store('fav')||[]),el='',elv=0,emin=0,only='',lim=40,rmode='pet',rs=5,rlim=30,sg=0,raid=0,rider=0;
@@ -185,11 +189,11 @@ const list=()=>{const q=$('q').value,c=$('cat').value,g=$('grade').value,s=$('so
  if(s==='n')a.sort((x,y)=>x.n.localeCompare(y.n,'ko'));else if(s==='t')a.sort((x,y)=>y.t-x.t);else if(s==='new')a.sort((x,y)=>y.id-x.id);else a.sort((x,y)=>y.g[s]-x.g[s]);return a};
 const dex=()=>{if(!el)elv=emin=0;$('elw').hidden=!el;if(!emin)$('emin').value='';$('emin').setAttribute('aria-label',`${el} 속성 최소 수치`);if(el)$('elv').innerHTML=chips([[0,el+' 전체'],...[10,9,8,7,6,5,4,3,2,1].filter(n=>P.some(p=>p.el.some(e=>e[0]===el&&e[1]===n))).map(n=>[n,`${el} ${n}`])],emin?-1:elv,'elv');$('els').innerHTML=chips([['','전체'],['지','지'],['수','수'],['화','화'],['풍','풍']],el,'el')+chips([['ride','탑승 가능'],['fav','즐겨찾기']],only,'only');
  const a=list();$('cnt').textContent=a.length?(emin?`${el} ${emin} 이상 · `:'')+`${nf(a.length)}종`:'조건에 맞는 페트가 없습니다. 필터를 줄여 보세요.';
- $('pets').innerHTML=a.slice(0,lim).map(p=>`<button class="pet" data-pet="${p.id}"><span class="t"><b>${esc(p.n)}</b><strong>${p.t.toFixed(3)}</strong></span><span>${elh(p.el)}${p.ride?'<span class="small dim">탑승 가능</span>':''}</span><span class="four">${SN.map((n,i)=>`<span>${n}<b>${p.g[i].toFixed(3)}</b></span>`).join('')}</span><span class="small dim">${esc(p.src)} · ${GR[p.grade]}</span></button>`).join('');$('more').hidden=a.length<=lim};
+ $('pets').innerHTML=a.slice(0,lim).map(p=>`<button class="pet" data-pet="${p.id}"><span class="top2">${pic(p,'th')}<span class="nm"><span class="t"><b>${esc(p.n)}</b><strong>${p.t.toFixed(3)}</strong></span><span>${elh(p.el)}${p.ride?'<span class="small dim">탑승 가능</span>':''}</span></span></span><span class="four">${SN.map((n,i)=>`<span>${n}<b>${p.g[i].toFixed(3)}</b></span>`).join('')}</span><span class="small dim">${esc(p.src)} · ${GR[p.grade]}</span></button>`).join('');$('more').hidden=a.length<=lim};
 
 const open_=id=>{const p=P.find(x=>x.id===id);if(!p)return;const mx=SN.map((_,i)=>Math.max(...P.map(x=>x.g[i]))),pos=P.filter(x=>x.t>p.t).length+1;
  const kin=P.filter(x=>x.id!==id&&base(x.n)===base(p.n)),rd=p.ride?G.ride.filter(r=>r[2].includes(p.n)||r[2].includes(base(p.n))):[];
- $('d').innerHTML=`<div><div class="row" style="justify-content:space-between"><h2>${esc(p.n)}</h2><button class="line" data-x>닫기</button></div>${p.img?`<div class="pic"><img id="pimg" alt="${esc(p.n)} 모습"></div>`:''}<div class="row">${elh(p.el)}<span class="dim">${GR[p.grade]} · ${p.ride?'탑승 가능':'탑승 불가'}</span></div>
+ $('d').innerHTML=`<div><div class="row" style="justify-content:space-between"><h2>${esc(p.n)}</h2><button class="line" data-x>닫기</button></div>${pic(p,'pic')}<div class="row">${elh(p.el)}<span class="dim">${GR[p.grade]} · ${p.ride?'탑승 가능':'탑승 불가'}</span></div>
  <div class="row"><span class="big">${p.t.toFixed(3)}</span><span class="dim">총성장률<br>${P.length}종 중 ${pos}위</span></div>
  <div style="display:grid;gap:8px"><div class="st small dim"><span>능력치</span><span>초기치</span><span></span><b>성장률</b></div>${SN.map((n,i)=>`<div class="st"><span>${n}</span><span>${p.b[i]}</span><div class="bar"><i style="width:${p.g[i]/mx[i]*100}%"></i></div><b>${p.g[i].toFixed(3)}</b></div>`).join('')}</div>
  <p><span class="dim">획득 방법</span> ${esc(p.src)}</p>
@@ -197,7 +201,6 @@ const open_=id=>{const p=P.find(x=>x.id===id);if(!p)return;const mx=SN.map((_,i)
  ${kin.length?`<div class="row"><span class="dim">같은 계열</span>${kin.map(k=>`<button class="chip" data-pet="${k.id}">${esc(k.n)}</button>`).join('')}</div>`:''}
  ${p.top.length?rtab(p):'<p class="dim">등록된 랭커가 없습니다.</p>'}
  <div class="row"><button class="go" data-cmp="${p.id}">성장 비교하기</button><button class="line" data-rc="${p.id}">랭킹 계산</button><button class="line" data-fav="${p.id}" aria-pressed="${fav.has(p.id)}">${fav.has(p.id)?'즐겨찾기 해제':'즐겨찾기'}</button><a href="${URL_}pets&wr_id=${p.id}">공식 원문</a></div></div>`;
- if(p.img){const im=$('pimg'),hs=[URL_.split('/bbs')[0],'https://hwansoo.com','https://www.hwansoo.top'];let i=0;const nx=()=>{if(i<hs.length)im.src=`${hs[i++]}/data/file/pets/${encodeURIComponent(p.img)}`;else im.parentNode.remove()};im.onerror=nx;nx()}
  if(!$('d').open)$('d').showModal();$('d').scrollTop=0};
 
 const sum=k=>k[2]+k[3]+k[4],val=k=>rs===5?sum(k):k[2+rs];
