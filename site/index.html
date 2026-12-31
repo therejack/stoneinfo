@@ -289,7 +289,8 @@ const judge=()=>{const e=opts().filter(([,r])=>r[0]!==r[1]);let m=0,t=0;const o=
  const r=(t-m)/t*100;$('ig').textContent=m?`맥옵 −${m}`:'맥옵';$('ib').style.width=r+'%';$('io').innerHTML=`<div class="kv"><span class="dim">옵션 달성률</span><b>${r.toFixed(0)}%</b></div>`+o.join('')};
 
 const raids=()=>{$('rt').innerHTML=chips(G.raids.map((r,i)=>[i,r.name]),raid,'raid');const r=G.raids[raid];if(!r)return;
- $('ro').innerHTML=`<p style="margin-bottom:16px"><b>${r.kind} 레이드</b> · ${esc(r.note)} <a href="${URL_}raids&wr_id=${r.id}">공식 원문</a></p>`+r.stages.map(s=>`<div class="box stage"><h3>${esc(s.name||r.name)}</h3>${s.mobs.map(m=>`<div class="mob"><div class="row"><b>${esc(m[0])}</b><span class="dim">Lv.${esc(m[1])}</span><span>${elh([...m[2].matchAll(/([지수화풍])\s*(\d+)/g)].map(x=>[x[1],x[2]]))}</span></div>${m[3]?`<span class="small">우선 공격: ${esc(m[3])}</span>`:''}<span class="small dim">기술: ${m[4].map(esc).join(', ')||'미기재'}</span></div>`).join('')}${s.drops.length?'<h3>보상·관련 아이템</h3>'+s.drops.map(d=>`<div class="drop"><b>${esc(d[0])}</b><span class="dim">${esc(d[1])}</span></div>`).join(''):''}</div>`).join('')};
+ $('ro').innerHTML=`<p style="margin-bottom:16px"><b>${r.kind} 레이드</b> · ${esc(r.note)} <a href="${URL_}raids&wr_id=${r.id}">공식 원문</a></p>`+r.stages.map(s=>`<div class="box stage"><h3>${esc(s.name||r.name)}${s.pets?` ${s.pets.length}종`:''}</h3>${(s.info||[]).map(d=>`<div class="drop"><span class="dim">${esc(d[0])}</span><b>${esc(d[1])}</b></div>`).join('')}${s.pets?'<p class="dim">내 페트를 검색해 보세요. 이름을 누르면 도감이 열립니다.</p><input id="pq" aria-label="프리미엄 페트 검색" placeholder="페트 이름 또는 초성" autocomplete="off"><div class="row" id="po"></div>':''}${s.mobs.map(m=>`<div class="mob"><div class="row"><b>${esc(m[0])}</b><span class="dim">Lv.${esc(m[1])}</span><span>${elh([...m[2].matchAll(/([지수화풍])\s*(\d+)/g)].map(x=>[x[1],x[2]]))}</span></div>${m[3]?`<span class="small">우선 공격: ${esc(m[3])}</span>`:''}<span class="small dim">기술: ${m[4].map(esc).join(', ')||'미기재'}</span></div>`).join('')}${s.drops.length?'<h3>보상·관련 아이템</h3>'+s.drops.map(d=>`<div class="drop"><b>${esc(d[0])}</b><span class="dim">${esc(d[1])}</span></div>`).join(''):''}</div>`).join('')};
+const prem=()=>{const s=G.raids[raid]?.stages.find(x=>x.pets);if(!s)return;const q=$('pq').value,a=s.pets.filter(n=>hit(n.replace(/[()]/g,''),q.replace(/[()]/g,'')));$('po').innerHTML=a.map(n=>`<button class="chip" data-find="${esc(n)}">${esc(n)}</button>`).join('')||'<p class="dim">프리미엄 목록에 없는 페트입니다.</p>'};
 const ride=()=>{$('yt').innerHTML=chips(G.ride.map((r,i)=>[i,r[0]]),rider,'rider');const r=G.ride[rider];if(!r)return;$('yo').innerHTML=[...r[2]].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<button class="chip" data-find="${esc(n)}">${esc(n)}</button>`).join('');$('ya').href=URL_+'riding&wr_id='+r[1]};
 const quest=()=>{const a=G.quests.filter(q=>hit(q[1],$('qq').value));$('qo').innerHTML=a.map(q=>`<a href="${URL_}quests&wr_id=${q[0]}">${esc(q[1])}</a>`).join('')||'<p class="dim">찾는 퀘스트가 없습니다.</p>'};
 
@@ -299,11 +300,11 @@ document.addEventListener('click',e=>{if(e.target===$('d'))return $('d').close()
  else if(D.fav){const i=+D.fav;fav.has(i)?fav.delete(i):fav.add(i);store('fav',[...fav]);b.textContent=fav.has(i)?'즐겨찾기 해제':'즐겨찾기';b.setAttribute('aria-pressed',fav.has(i));dex()}
  else if(D.cmp){const p=P.find(x=>x.id===+D.cmp);if($('gb').value===p.n||$('ga').value!==p.n)$('gb').value=$('ga').value;$('ga').value=p.n;grow();$('d').close();go('grow')}
  else if(D.rc){$('cn').value=P.find(x=>x.id===+D.rc).n;cpick();$('d').close();go('chance')}else if(D.rm){rmode=D.rm;rlim=30;rank()}else if(D.rs){rs=+D.rs;rlim=30;rank()}else if(D.sg){sg=+D.sg;sell()}else if(D.sp){$('sl').value=D.sp;sell()}
- else if(D.raid){raid=+D.raid;raids()}else if(D.rider){rider=+D.rider;ride()}
+ else if(D.raid){raid=+D.raid;raids();prem()}else if(D.rider){rider=+D.rider;ride()}
  else if(D.find){const n=D.find==='기계말류'?'기계':D.find;const p=P.find(x=>x.n===n);if(p)open_(p.id);else{$('q').value=n;el=only='';$('cat').value='';$('grade').value='';lim=40;dex();go('dex')}}});
 $('more').onclick=()=>{lim+=40;dex()};$('rmore').onclick=()=>{rlim+=30;rank()};
 $('hf').onsubmit=e=>{e.preventDefault();$('q').value=$('hq').value;el=only='';$('cat').value='';$('grade').value='';lim=40;dex();go('dex')};
-$('emin').oninput=e=>{const v=e.target.value.replace(/\D/g,'');emin=Math.min(10,+v||0);e.target.value=emin||'';elv=0;lim=40;dex()};$('q').oninput=$('cat').onchange=$('grade').onchange=$('sort').onchange=()=>{lim=40;dex()};$('rq').oninput=()=>{rlim=30;rank()};
+$('ro').oninput=e=>{if(e.target.id==='pq')prem()};$('emin').oninput=e=>{const v=e.target.value.replace(/\D/g,'');emin=Math.min(10,+v||0);e.target.value=emin||'';elv=0;lim=40;dex()};$('q').oninput=$('cat').onchange=$('grade').onchange=$('sort').onchange=()=>{lim=40;dex()};$('rq').oninput=()=>{rlim=30;rank()};
 $('ga').oninput=$('gb').oninput=$('gl').oninput=grow;$('sl').oninput=$('s0').oninput=$('sx').oninput=sell;
 $('it').onchange=()=>item();$('en').onchange=$('ch').onchange=()=>item('keep');$('iv').oninput=judge;$('imax').onclick=()=>item('max');$('imin').onclick=()=>item('min');$('qq').oninput=quest;
 
@@ -313,6 +314,6 @@ Promise.all(['pets.json','guide.json','live.json'].map(f=>fetch(f,{cache:'no-cac
  $('names').innerHTML=[...new Set(P.map(x=>x.n))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<option value="${esc(n)}">`).join('');
  const s=store('grow')||['고르돈(환)','갈푸스(환)',140];$('ga').value=s[0];$('gb').value=s[1];$('gl').value=s[2];const x=store('exp');if(x)[$('xf').value,$('xt').value,$('xh').value]=x;expc();const h=store('chance');if(h?.n){$('cn').value=h.n;cid=cpet()?.id;SH.forEach((_,i)=>{$('ci'+i).value=h.i[i];$('cc'+i).value=h.c[i]});$('cl').value=h.l;$('cb').value=h.b}chance();
  $('stat').textContent=`페트 ${nf(P.length)}종, 랭커 기록 ${nf(P.reduce((a,x)=>a+x.top.length,0))}건, 레이드 ${G.raids.length}개, 퀘스트 ${G.quests.length}개 수록`;
- dex();rank();grow();sell();raids();ride();quest()}).catch(()=>{$('stat').textContent='데이터를 불러오지 못했습니다. 새로고침해 주세요.'});
+ dex();rank();grow();sell();raids();prem();ride();quest()}).catch(()=>{$('stat').textContent='데이터를 불러오지 못했습니다. 새로고침해 주세요.'});
 }
 </script></body></html>
